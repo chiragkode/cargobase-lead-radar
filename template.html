@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cargobase Lead Radar</title>
+<meta name="claude:search" content="A lead radar for spot-buy freight software. It lists manufacturers whose new plants are starting up or ramping, plots each on a timeline around today, scores them out of 100 and gives a contact role, an opener and a proof link. Works like a prospecting board or sales intelligence list with filters by region, industry and tier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a sales-intelligence page shown to a CEO
+   IDEA a newspaper's markets page crossed with a freight board: who enters the spot-buy window now
+   PICTURE a timeline from -12 to +6 months, every plant a dot, the spot-buy window shaded
+   COLOUR white, ink #121212, red #e3120b for tier A and the window, slate #2e6f8e, pale panels #e3ecf0
+   TYPE Source Serif 4 600 headings + Inter
+   LAYOUT red tab and finding across the top with figures, timeline full width, then filters and a ruled lead list; stacks below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5b6670,#9aa8b2);--rule:light-dark(#d5dde2,#26343c);--panel:light-dark(#e3ecf0,#17242b);--red:light-dark(#e3120b,#ff4d45);--slate:light-dark(#2e6f8e,#6fb3d4);--soft:light-dark(#f4f7f9,#142028)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+a{color:var(--slate)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:4px 10px;margin-bottom:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end}
+h1{font-size:clamp(30px,4.2vw,48px)}
+.lede{color:var(--mute);margin:12px 0 0;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.figs div{background:var(--bg);padding:12px 14px}
+.figs b{display:block;font:600 clamp(26px,3vw,34px)/1 "Source Serif 4",Georgia,serif}
+.figs span{font-size:13px;color:var(--mute)}
+.figs .hot b{color:var(--red)}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+</style>
+<header class="band" style="padding-bottom:12px">
+ <div class="wrap">
+  <span class="tab">Cargobase lead radar</span>
+  <div class="top">
+   <div>
+    <h1 id="headline">Manufacturers entering their spot-buy freight window</h1>
+    <p class="lede">A new plant books most of its urgent freight in the months around start-up, before contracted lanes settle. This radar finds those plants in Cargobase's industries and regions, scores each one and gives the SDR a ready first call.</p>
+   </div>
+   <div class="figs" id="figs"></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.chart{border-top:2px solid var(--ink);padding-top:10px}
+.chart h2{font-size:22px}
+.chart p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+.fig{position:relative;height:300px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="band" style="padding-top:8px">
+ <div class="wrap chart">
+  <h2 id="charthead">Who is in the window today</h2>
+  <p>Each plant sits at its start-up or production date. The red band is the spot-buy window: 4 months before start-up to 3 months after.</p>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Timeline of plant start-up dates around today"></svg></div>
+  <div class="key"><span><i style="background:var(--red)"></i>Tier A</span><span><i style="background:var(--slate)"></i>Tier B</span><span><i style="background:var(--mute)"></i>Tier C</span><span>Hover or tap a dot to see the plant</span></div>
+ </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--bg);z-index:2}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+select,input{font:16px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+input{flex:1 1 180px}
+.count{font-size:13px;color:var(--mute);margin-left:auto}
+@media(max-width:900px){.bar{position:static}}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <div class="bar" role="search">
+   <div class="chips" id="tiers"></div>
+   <div class="chips" id="regions"></div>
+   <select id="ind" aria-label="Industry"><option value="">All industries</option></select>
+   <input id="q" type="search" placeholder="Search company or country" aria-label="Search">
+   <span class="count" id="count"></span>
+  </div>
+
+<style>
+.lead{display:grid;grid-template-columns:64px minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.sc{text-align:center}
+.sc b{display:block;font:600 30px/1 "Source Serif 4",Georgia,serif}
+.sc span{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;padding:2px 8px;color:#fff}
+.tA{background:var(--red)}.tB{background:var(--slate)}.tC{background:var(--mute)}
+.lead h3{margin:0;font:600 19px/1.25 "Source Serif 4",Georgia,serif}
+.meta{font-size:14px;color:var(--mute);margin:2px 0 8px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid currentColor;margin-right:6px;color:var(--slate)}
+.pill.auto{color:var(--red)}
+.lead p{margin:6px 0;font-size:15px}
+.lead .k{font-weight:600}
+.open{background:var(--soft);border-left:3px solid var(--slate);padding:10px 12px;font-size:14px;margin-top:8px}
+.copy{font:500 13px Inter,sans-serif;min-height:36px;padding:0 12px;margin-top:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.parts{font-size:13px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr) 32px;gap:8px;align-items:center;margin:4px 0}
+.track{height:8px;background:var(--panel)}
+.track i{display:block;height:100%;background:var(--slate)}
+.row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:40px 0;color:var(--mute)}
+@media(max-width:760px){.lead{grid-template-columns:52px minmax(0,1fr)}.parts{grid-column:1/-1}}
+</style>
+  <div id="list"></div>
+ </div>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);background:var(--panel)}
+.how h2{font-size:24px;margin-bottom:10px}
+.how table{width:100%;border-collapse:collapse;font-size:14px}
+.how td,.how th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+.how td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
+.how ul{margin:0;padding-left:18px;font-size:15px}
+.how li{margin:6px 0}
+@media(max-width:760px){.how{grid-template-columns:1fr}}
+</style>
+<section class="band how">
+ <div>
+  <h2>How a lead is scored</h2>
+  <div class="scroll"><table>
+   <thead><tr><th>Part</th><th>Points</th><th>Rule</th></tr></thead>
+   <tbody>
+    <tr><td>Trigger</td><td>8–30</td><td>Start-up 30, opening soon 26, ramp or new line 24, construction 12, announced 8</td></tr>
+    <tr><td>Timing</td><td>3–20</td><td>Peak within 3 months after start-up (20) or 4 months before it (18), falling after</td></tr>
+    <tr><td>Industry fit</td><td>6–20</td><td>Automotive and semiconductor 20; electronics, aerospace, machinery 14</td></tr>
+    <tr><td>Scale</td><td>4–15</td><td>Multinational with a plant network 15, regional 9, single site 4</td></tr>
+    <tr><td>Office reach</td><td>5–10</td><td>Near Monterrey, KL, Singapore, Amsterdam or US offices scores highest</td></tr>
+    <tr><td>Contact</td><td>3–5</td><td>Named person 5, role only 3</td></tr>
+   </tbody>
+  </table></div>
+  <p style="font-size:14px;color:var(--mute)">Tier A is 90+, tier B 75–89. Leads the engine finds on its own can't reach tier A until a person checks the proof link.</p>
+ </div>
+ <div>
+  <h2>How it finds them</h2>
+  <ul>
+   <li>A Python script (standard library only, runs in Colab) scans news by industry and region for plant openings, start-ups, new lines and groundbreakings.</li>
+   <li>It reads the company, country, industry and trigger from each headline, drops companies already on the list, and scores the rest.</li>
+   <li>Hand-checked leads sit in <code>seed_leads.json</code>, each with a public proof link. Output is a page like this one plus a CSV for HubSpot.</li>
+   <li>Limits: it finds plants, not people, so an SDR still names one person per account. Payout of each account is not estimated. Dates marked approximate come from stated windows such as "autumn 2026".</li>
+  </ul>
+  <p style="font-size:13px;color:var(--mute)">Independent demo by Chirag Kode, built from public sources. Not affiliated with Cargobase, and no company listed has been contacted.</p>
+ </div>
+</section>
+
+<script>
+{
+const DATA = /*__DATA__*/null;
+const leads = DATA.leads, gen = DATA.meta.generated;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const today = day(gen);
+const diff = s => s ? Math.round((day(s) - today) / 864e5) : null;
+const live = l => ['startup','opening_soon','ramp'].includes(l.trigger_type);
+const inWin = l => { const d = diff(l.event_date); return live(l) && d !== null && d >= -90 && d <= 120; };
+const fmt = s => s ? day(s).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) : 'date not confirmed';
+
+const st = {tier:'', region:'', ind:'', q:''};
+const A = leads.filter(l => l.tier === 'A').length, win = leads.filter(inWin).length;
+document.getElementById('headline').textContent = `${win} plants are in their spot-buy freight window right now`;
+const regs = ['Americas','Asia','Europe'];
+document.getElementById('figs').innerHTML = [
+  [leads.length, 'leads, each with a public proof link'],
+  [A, 'tier A: call this week', 'hot'],
+  [win, 'in the spot-buy window today'],
+  [regs.map(r => leads.filter(l => l.region === r).length).join(' / '), 'Americas / Asia / Europe']
+].map(([n,t,c]) => `<div class="${c||''}"><b>${n}</b><span>${esc(t)}</span></div>`).join('');
+
+// filters
+const chipRow = (id, key, opts) => {
+  const el = document.getElementById(id);
+  el.innerHTML = opts.map(([v,t]) => `<button class="chip" data-v="${esc(v)}" aria-pressed="${st[key]===v}">${esc(t)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; chipRow(id, key, opts); render(); };
+};
+chipRow('tiers', 'tier', [['','All tiers'],['A','A'],['B','B'],['C','C']]);
+chipRow('regions', 'region', [['','All regions'], ...regs.map(r => [r,r])]);
+const ind = document.getElementById('ind');
+[...new Set(leads.map(l => l.industry))].sort().forEach(i => ind.insertAdjacentHTML('beforeend', `<option>${esc(i)}</option>`));
+ind.onchange = () => { st.ind = ind.value; render(); };
+document.getElementById('q').oninput = e => { st.q = e.target.value.toLowerCase(); render(); };
+
+const shown = () => leads.filter(l => (!st.tier || l.tier === st.tier) && (!st.region || l.region === st.region)
+  && (!st.ind || l.industry === st.ind) && (!st.q || (l.company + ' ' + l.country + ' ' + l.site).toLowerCase().includes(st.q)));
+
+function render() {
+  const rows = shown();
+  document.getElementById('count').textContent = `${rows.length} of ${leads.length}`;
+  document.getElementById('list').innerHTML = rows.length ? rows.map((l, i) => {
+    const idx = leads.indexOf(l);
+    const parts = Object.entries(l.breakdown).map(([k,v]) => {
+      const max = {Trigger:30, Timing:20, 'Industry fit':20, Scale:15, 'Office reach':10, Contact:5}[k] || 30;
+      return `<div class="row"><span>${esc(k)}</span><span class="track"><i style="width:${v/max*100}%"></i></span><em>${v}</em></div>`;
+    }).join('');
+    return `<article class="lead" id="lead-${idx}">
+      <div class="sc"><b>${l.score}</b><span class="t${l.tier}">Tier ${l.tier}</span></div>
+      <div>
+        <h3>${esc(l.company)}</h3>
+        <div class="meta">${esc(l.site || 'New site')} · ${esc(l.country)} · ${esc(l.industry)}</div>
+        <span class="pill">${esc(l.trigger_label)}</span>${inWin(l) ? '<span class="pill" style="color:var(--red)">In window</span>' : ''}${l.verified ? '' : '<span class="pill auto">Auto-found: check proof</span>'}
+        <p>${esc(l.summary)}</p>
+        <p><span class="k">When:</span> ${esc(l.date_note || fmt(l.event_date))}${l.date_approx ? ' (approximate)' : ''}</p>
+        ${l.why_spot ? `<p><span class="k">Why spot-buy now:</span> ${esc(l.why_spot)}</p>` : ''}
+        <p><span class="k">Who to call:</span> ${esc(l.who)}</p>
+        <div class="open">${esc(l.opener)}</div>
+        <button class="copy" data-i="${idx}">Copy opener</button> <a href="${esc(l.proof_url)}" target="_blank" rel="noopener" style="font-size:14px;margin-left:8px">Proof</a>
+      </div>
+      <div class="parts">${parts}</div>
+    </article>`;
+  }).join('') : '<div class="empty">No leads match these filters.</div>';
+}
+document.getElementById('list').onclick = async e => {
+  const b = e.target.closest('.copy'); if (!b) return;
+  try { await navigator.clipboard.writeText(leads[b.dataset.i].opener); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select the text to copy'; }
+  setTimeout(() => b.textContent = 'Copy opener', 1800);
+};
+render();
+
+// timeline
+const s = document.getElementById('svg');
+const dated = leads.filter(l => l.event_date && live(l));
+const draw = () => {
+  const W = s.clientWidth, H = s.clientHeight, L = 16, R = 16, T = 28, B = 34;
+  const lo = -365, hi = 120, x = d => L + (d - lo) / (hi - lo) * (W - L - R);
+  const lanes = {Americas: 0, Asia: 1, Europe: 2}, lh = (H - T - B) / 3;
+  let g = `<rect x="${x(-90)}" y="${T-6}" width="${x(120)-x(-90)}" height="${H-T-B+6}" fill="var(--red)" opacity=".09"/>`;
+  g += `<line x1="${x(0)}" x2="${x(0)}" y1="${T-10}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g += `<text x="${x(0)+6}" y="${T-12}">Today</text>`;
+  g += `<text x="${x(-90)+6}" y="${H-B-6}" style="fill:var(--red)">Spot-buy window</text>`;
+  Object.entries(lanes).forEach(([r, i]) => {
+    const y = T + lh * i;
+    g += `<line x1="${L}" x2="${W-R}" y1="${y+lh/2}" y2="${y+lh/2}" stroke="var(--rule)"/>`;
+    g += `<text x="${L}" y="${y+14}" style="font-weight:600">${r}</text>`;
+  });
+  const ticks = W < 520 ? [-360,-180,0,120] : [-360,-270,-180,-90,0,60,120];
+  ticks.forEach(t => { const lab = t === 0 ? 'Now' : (t > 0 ? '+' : '') + Math.round(t/30) + ' mo';
+    g += `<text x="${x(t)}" y="${H-10}" text-anchor="${t===ticks[0]?'start':t===ticks[ticks.length-1]?'end':'middle'}" style="fill:var(--mute)">${lab}</text>`; });
+  const used = {};
+  dated.forEach(l => {
+    const d = Math.max(lo, Math.min(hi, diff(l.event_date))), lane = lanes[l.region] ?? 2;
+    const k = lane + ':' + Math.round(d / 20); used[k] = (used[k] || 0) + 1;
+    const y = T + lh * lane + lh / 2 + ((used[k] - 1) % 3 - 1) * 12;
+    const c = l.tier === 'A' ? 'var(--red)' : l.tier === 'B' ? 'var(--slate)' : 'var(--mute)';
+    g += `<a href="#lead-${leads.indexOf(l)}"><circle cx="${x(d)}" cy="${y}" r="${W<520?6:7}" fill="${c}" stroke="var(--bg)" stroke-width="2"><title>${esc(l.company)}, ${esc(l.country)}: ${esc(fmt(l.event_date))}</title></circle></a>`;
+  });
+  s.innerHTML = g;
+};
+const ro = new ResizeObserver(draw); ro.observe(s);
+document.getElementById('charthead').textContent = `${win} of ${dated.length} plants with a start-up date sit inside the spot-buy window today`;
+}
+</script>
+</body>
+</html>
